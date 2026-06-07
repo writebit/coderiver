@@ -1,0 +1,85 @@
+name: Build & Release code_reader
+
+# Build on every commit pushed to the default branch (and on manual dispatch),
+# then publish a zip with the binary, the .desktop file, and the icon to a
+# rolling "nightly" GitHub Release.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+# Required so the workflow can create/update releases and move the tag.
+permissions:
+  contents: write
+
+# A newer commit makes an in-flight build obsolete; cancel the older run.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # System libraries needed to build gpui/code_reader on Linux:
+      # protobuf-compiler (prost-build 0.9 needs `protoc`), ALSA (cpal/audio),
+      # fontconfig + freetype (font-kit), Wayland, X11/xkbcommon, and OpenSSL.
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            pkg-config \
+            protobuf-compiler \
+            libasound2-dev \
+            libfontconfig-dev \
+            libfreetype6-dev \
+            libwayland-dev \
+            libxkbcommon-x11-dev \
+            libssl-dev \
+            zip
+
+      # `rustup show` installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install Rust toolchain
+        run: rustup show
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build code_reader (release)
+        run: cargo build --release --bin code_reader -p code_reader
+
+      # build.rs already copies code-river.desktop and icon.ico next to the
+      # binary, so we just bundle the three files from the profile directory.
+      - name: Package release zip
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          zip -j dist/code_reader-linux-x86_64.zip \
+            target/release/code_reader \
+            target/release/code-river.desktop \
+            target/release/icon.ico
+          ls -la dist
+
+      - name: Publish per-commit release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # One release per commit. The tag is date + short SHA so releases sort
+          # chronologically and never collide. It's created at the current
+          # commit and marked as the latest release.
+          TAG="build-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          gh release create "$TAG" \
+            dist/code_reader-linux-x86_64.zip \
+            --title "code_reader ${TAG}" \
+            --notes "Automated build from commit ${GITHUB_SHA}." \
+            --target "$GITHUB_SHA" \
+            --latest

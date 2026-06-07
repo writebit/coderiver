@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=CodeRiver
+Exec=/opt/coderiver/code_reader %U
+Icon=/opt/coderiver/icon.ico
+Categories=Development;TextEditor;

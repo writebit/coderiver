@@ -1,0 +1,72 @@
+[package]
+name = "code_reader"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license = "GPL-3.0-or-later"
+description = "A fast, read-only code reader built on Zed's core crates."
+default-run = "code_reader"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/code_reader.rs"
+doctest = false
+
+[[bin]]
+name = "code_reader"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+assets.workspace = true
+client.workspace = true
+command_palette.workspace = true
+db.workspace = true
+editor.workspace = true
+file_finder.workspace = true
+fs.workspace = true
+futures.workspace = true
+go_to_line.workspace = true
+gpui.workspace = true
+gpui_platform = { workspace = true, features = ["wayland", "x11"] }
+gpui_tokio.workspace = true
+language.workspace = true
+languages = { workspace = true, features = ["load-grammars"] }
+log.workspace = true
+menu.workspace = true
+node_runtime.workspace = true
+outline.workspace = true
+outline_panel.workspace = true
+paths.workspace = true
+project.workspace = true
+project_panel.workspace = true
+project_symbols.workspace = true
+release_channel.workspace = true
+reqwest_client.workspace = true
+search.workspace = true
+session.workspace = true
+settings.workspace = true
+theme.workspace = true
+theme_settings = { workspace = true }
+ui.workspace = true
+util.workspace = true
+uuid.workspace = true
+watch.workspace = true
+workspace.workspace = true
+zed_actions.workspace = true
+zlog.workspace = true
+
+# Enable the X11/Wayland backends in gpui itself (the workspace dep sets
+# `default-features = false`, so the display backends are off unless requested).
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+gpui = { workspace = true, features = ["wayland", "x11"] }
+
+# Used by `build.rs` to embed the application icon into the Windows executable.
+# Declared unconditionally (not under a `cfg(windows)` target) because
+# build-dependencies are resolved for the host, and we want it available when
+# cross-compiling to Windows from another host. The build script itself gates
+# the work on `CARGO_CFG_TARGET_OS`.
+[build-dependencies]
+embed-resource = "3.0"

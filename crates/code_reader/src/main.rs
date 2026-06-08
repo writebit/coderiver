@@ -104,7 +104,9 @@ fn main() {
         //   Mode" trust prompt that otherwise blocks LSP.
         // - `restore_on_startup: none`: open only the folder given on the command
         //   line, instead of reopening the previous session's windows.
-        // - dock the project tree on the left for a conventional layout.
+        // - the project tree and outline are combined into a single left-dock
+        //   container (`NavPanel`) shown side by side, so their individual `dock`
+        //   settings no longer apply; only the in-editor concerns remain here.
         // - `diagnostics_max_severity: off` / `project_panel.show_diagnostics: off`:
         //   suppress the diagnostic squiggles in the editor and the error-colored
         //   filenames in the project panel, which are noise for a code reader.
@@ -114,7 +116,7 @@ fn main() {
             "diagnostics_max_severity": "off",
             "session": { "trust_all_worktrees": true },
             "restore_on_startup": "none",
-            "project_panel": { "dock": "left", "show_diagnostics": "off" }
+            "project_panel": { "show_diagnostics": "off" }
         }"#;
         SettingsStore::update_global(cx, |store, cx| {
             store.set_user_settings(READER_SETTINGS, cx).result().log_err();

@@ -415,7 +415,12 @@ impl PickerDelegate for OutlineViewDelegate {
                     div()
                         .text_ui(cx)
                         .pl(rems(outline_item.depth as f32))
-                        .child(render_item(outline_item, mat.ranges(), cx)),
+                        .child(render_item(
+                            outline_item,
+                            mat.ranges(),
+                            ThemeSettings::get_global(cx).buffer_font_size(cx).into(),
+                            cx,
+                        )),
                 ),
         )
     }
@@ -424,6 +429,7 @@ impl PickerDelegate for OutlineViewDelegate {
 pub fn render_item<T>(
     outline_item: &OutlineItem<T>,
     match_ranges: impl IntoIterator<Item = Range<usize>>,
+    font_size: gpui::AbsoluteLength,
     cx: &App,
 ) -> StyledText {
     let highlight_style = HighlightStyle {
@@ -444,7 +450,7 @@ pub fn render_item<T>(
         font_family: settings.buffer_font.family.clone(),
         font_features: settings.buffer_font.features.clone(),
         font_fallbacks: settings.buffer_font.fallbacks.clone(),
-        font_size: settings.buffer_font_size(cx).into(),
+        font_size,
         font_weight: settings.buffer_font.weight,
         line_height: relative(1.),
         ..Default::default()
